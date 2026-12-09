@@ -1,0 +1,29 @@
+Mijn dvd's — versie 2 (streaming-layout met TMDB)
+
+Inhoud van deze map:
+  index.html            de app zelf
+  zxing.min.js          barcodelezer (open source, Apache-licentie, zie zxing-LICENSE.txt)
+  sw.js                 zorgt dat de app en de hoesjes ook zonder internet werken
+  manifest.webmanifest  naam en icoon voor het beginscherm
+  icon-180.png / icon-512.png  het app-icoon
+
+BIJWERKEN OP GITHUB (als versie 1 al online staat)
+  1. Open je repository op github.com.
+  2. Add file -> Upload files, sleep alle bestanden uit deze map erin
+     (bestaande bestanden worden overschreven), Commit changes.
+  3. Wacht een paar minuten. Open de app op je iPhone, sluit hem
+     helemaal af en open hem opnieuw (soms twee keer nodig):
+     dan zie je de nieuwe versie.
+  Je dvd's blijven gewoon staan.
+
+TMDB KOPPELEN (eenmalig)
+  1. Maak een gratis account op themoviedb.org en bevestig je e-mail.
+  2. Ga naar Instellingen -> API en vraag een sleutel aan voor
+     persoonlijk gebruik (Developer).
+  3. Kopieer de lange "API Read Access Token" (of de kortere "API Key").
+  4. In de app: tabblad Meer -> plak de sleutel -> Opslaan en testen.
+  5. Heb je al dvd's ingevoerd? Tik daar op "Hoesjes ophalen".
+
+De sleutel staat alleen op je iPhone en zit niet in je back-up.
+Filmgegevens en afbeeldingen komen van The Movie Database (TMDB).
+Deze app gebruikt de TMDB API, maar is niet goedgekeurd of gecertificeerd door TMDB.

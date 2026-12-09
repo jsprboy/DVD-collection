@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mijn dvd's</title>
+<meta name="theme-color" content="#0f0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dvd's">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org"><link rel="preconnect" href="https://api.themoviedb.org">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Thuisbioscoop: donker zoals een streamingdienst, fluweelrood merk, popcorngeel accent. */
+:root{color-scheme:dark;--bg:#0f0d12;--bg2:#17141c;--card:#1f1b25;--ink:#f3eff6;--mut:#a59cae;--line:#2e2836;--red:#b3123f;--pop:#ffcc33;--popInk:#2a1a00;--warn:#ffcf7a;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,-apple-system,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:calc(72px + var(--sab))}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap}
+.btn.pri{background:var(--pop);color:var(--popInk);border-color:transparent}
+.btn.glass{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff;backdrop-filter:blur(8px)}
+.btn svg{width:20px;height:20px;flex:none}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* bovenbalk */
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:10px;padding-top:calc(10px + var(--sat));padding-bottom:10px;transition:background .25s}
+.top.solid{background:rgba(15,13,18,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:26px;color:var(--red);text-shadow:0 1px 8px rgba(0,0,0,.5);flex:1}
+.logo span{color:#fff}
+.ico{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;display:grid;place-items:center}
+.ico svg{width:22px;height:22px}
+
+/* tabbalk */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(15,13,18,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+.tabs button{border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:11px;font-weight:600;min-height:58px}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:#fff}
+.tabs .scan span:first-child{width:50px;height:50px;margin-top:-20px;border-radius:50%;background:var(--pop);color:var(--popInk);display:grid;place-items:center;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.tabs .scan{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(86px + var(--sab));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;font-weight:500;max-width:calc(100% - 32px);display:none}
+.toast.on{display:block}
+</style>
+</head>
+<body>
+
+<header class="top pad" id="top">
+  <div class="logo">MIJN <span>DVD'S</span></div>
+  <button class="ico" type="button" id="topSearch" aria-label="Zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+</header>
+
+<style>
+/* hero */
+.hero{position:relative;min-height:min(78vh,620px);display:flex;align-items:flex-end;overflow:hidden;background:var(--bg2)}
+.hero .bd{position:absolute;inset:0;background-size:cover;background-position:center 25%}
+.hero .bd img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,13,18,.55) 0%,rgba(15,13,18,0) 22%,rgba(15,13,18,.15) 45%,rgba(15,13,18,.9) 80%,var(--bg) 100%),linear-gradient(90deg,rgba(15,13,18,.6),rgba(15,13,18,0) 60%)}
+.hero .in{position:relative;z-index:1;width:100%;max-width:720px;padding-bottom:22px}
+.hero .kick{font-size:13px;font-weight:700;color:var(--pop);margin-bottom:6px}
+.hero h1{font-size:clamp(40px,9vw,64px);text-wrap:balance;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.hero .meta{color:#ddd3e4;font-size:15px;margin-top:8px}
+.hero p{margin:10px 0 16px;color:#e4dcea;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:60ch}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap}
+.hero.empty{min-height:auto;padding-top:calc(90px + var(--sat))}
+.hero.empty::after{background:radial-gradient(120% 80% at 80% 0%,rgba(179,18,63,.55),transparent 60%)}
+.hero ol{margin:12px 0 18px;padding-left:20px;color:#e4dcea;max-width:52ch}
+.hint{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:#2a2108;color:var(--warn);font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint span{flex:1 1 220px}
+.hint button{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid currentColor;background:transparent;font-weight:600;font-size:14px}
+
+/* rijen met hoesjes */
+.rowh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 8px}
+.rowh h2{font-size:24px}
+.rowh button{border:0;background:none;color:var(--mut);font-size:14px;font-weight:600;min-height:36px}
+.row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;padding-bottom:4px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.row .pc{flex:none;width:clamp(108px,29vw,156px);scroll-snap-align:start}
+.pc{display:block;border:0;background:none;padding:0;text-align:left;color:inherit}
+.pst{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:10px;background:linear-gradient(160deg,hsl(var(--h) 55% 34%),hsl(calc(var(--h) + 40) 50% 14%));font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:19px;line-height:1.05;overflow-wrap:anywhere}
+.pst .new{position:absolute;top:6px;left:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px}
+.pst .uns{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--pop);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.cap{display:block;font-size:13px;font-weight:600;margin-top:6px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.page{padding-top:calc(74px + var(--sat))}
+.page h1{font-size:40px;margin-bottom:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+.chip b{font-weight:500;opacity:.6;margin-left:4px}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.bar select,.sbox{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.sbox{flex:1;width:100%}
+.cnt{color:var(--mut);font-size:14px;flex:1}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+</style>
+
+<main>
+  <section id="vHome">
+    <div class="hero" id="hero"></div>
+    <div class="pad" id="homeHint"></div>
+    <div class="pad" id="rows"></div>
+  </section>
+
+  <section id="vLib" class="page pad hidden">
+    <h1>Bibliotheek</h1>
+    <div class="chips" id="chips"></div>
+    <div class="bar"><span class="cnt" id="libCnt"></span>
+      <select id="sort" aria-label="Sorteren"><option value="title">Titel A–Z</option><option value="year">Jaar (nieuw eerst)</option><option value="added">Laatst toegevoegd</option></select>
+    </div>
+    <div class="grid" id="libGrid"></div>
+  </section>
+
+  <section id="vSearch" class="page pad hidden">
+    <h1>Zoeken</h1>
+    <div class="bar"><input class="sbox" id="q" type="search" placeholder="Titel, regisseur, acteur, barcode…" autocomplete="off" aria-label="Zoek in je collectie"></div>
+    <div class="grid" id="qGrid"></div>
+  </section>
+
+  <section id="vMore" class="page pad hidden">
+    <style>
+    .set{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+    .set h2{font-size:26px;margin-bottom:6px}
+    .set p,.set li{color:var(--mut);font-size:15px}
+    .set ol{padding-left:20px;margin:8px 0}
+    .set a{color:var(--pop)}
+    .set .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .set .row2 .btn{flex:1 1 150px}
+    .set input{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;margin-top:8px}
+    .ok{color:#7be0a0!important}.bad{color:#ff8a9b!important}
+    .attr{font-size:13px;color:var(--mut);line-height:1.5}
+    </style>
+    <h1>Meer</h1>
+    <div class="set">
+      <h2>Hoesjes en filmgegevens (TMDB)</h2>
+      <p id="keyState">Nog niet gekoppeld.</p>
+      <details id="keyHelp"><summary style="cursor:pointer;color:var(--ink);font-weight:600;min-height:36px;display:flex;align-items:center">Hoe kom ik aan een sleutel?</summary>
+        <ol>
+          <li>Maak een gratis account op <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> en bevestig je e-mail.</li>
+          <li>Ga naar <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Instellingen → API</a> en vraag een sleutel aan voor persoonlijk gebruik (Developer).</li>
+          <li>Kopieer de lange <b>API Read Access Token</b> (of de kortere <b>API Key</b>) en plak die hieronder.</li>
+        </ol>
+      </details>
+      <input id="keyIn" type="password" placeholder="Plak hier je TMDB-sleutel" autocomplete="off" spellcheck="false">
+      <div class="row2"><button class="btn pri" type="button" id="keySave">Opslaan en testen</button><button class="btn" type="button" id="keyDel">Sleutel wissen</button></div>
+      <div id="bulkBox" class="hidden" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <p id="bulkTxt"></p>
+        <div class="row2"><button class="btn" type="button" id="bulkBtn">Hoesjes ophalen</button></div>
+      </div>
+    </div>
+    <div class="set">
+      <h2>Back-up</h2>
+      <p>Je collectie staat alleen op dit toestel. Maak af en toe een back-up en bewaar die in Bestanden of iCloud Drive. <span id="lastBk"></span></p>
+      <div class="row2"><button class="btn pri" id="bkBtn" type="button">Back-up maken</button><button class="btn" id="rsBtn" type="button">Back-up terugzetten</button><button class="btn" id="xlBtn" type="button">Kopieer lijst voor Excel</button></div>
+      <input type="file" id="rsFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="set">
+      <h2>Over</h2>
+      <p class="attr">Filmgegevens en afbeeldingen komen van <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>. Deze app gebruikt de TMDB API, maar is niet goedgekeurd of gecertificeerd door TMDB.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Navigatie">
+  <button type="button" data-v="vHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button type="button" data-v="vLib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="m17.5 5 3.5 14.5"/></svg><span>Bibliotheek</span></button>
+  <button type="button" class="scan" id="tabScan"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span><span>Scan</span></button>
+  <button type="button" data-v="vSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Zoeken</span></button>
+  <button type="button" data-v="vMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Meer</span></button>
+</nav>
+
+<style>
+/* detailpagina */
+.det{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;display:none;overscroll-behavior:contain}
+.det.on{display:block;animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(16px)}}
+.det .bdw{position:relative;aspect-ratio:16/9;max-height:56vh;width:100%;background:var(--bg2);overflow:hidden}
+.det .bdw img{width:100%;height:100%;object-fit:cover}
+.det .bdw::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,13,18,.5),rgba(15,13,18,0) 30%,rgba(15,13,18,.4) 65%,var(--bg))}
+.det .x{position:fixed;top:calc(10px + var(--sat));left:max(12px,env(safe-area-inset-left));z-index:2}
+.det .body{position:relative;margin-top:-90px;max-width:860px;margin-inline:auto;padding-bottom:calc(40px + var(--sab))}
+.det .head{display:flex;gap:16px;align-items:flex-end}
+.det .head .pst{width:clamp(104px,30vw,170px);flex:none}
+.det h1{font-size:clamp(32px,7vw,52px);text-wrap:balance}
+.det .meta{color:var(--mut);font-size:15px;margin-top:6px}
+.det .acts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.det .acts .btn{flex:1 1 130px}
+.det .ov{color:#e4dcea;max-width:65ch}
+.det dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:18px 0;font-size:15px}
+.det dt{color:var(--mut)}
+.det dd{margin:0;overflow-wrap:anywhere}
+.det .del{color:#ff8a9b}
+.det .attr{font-size:12px;color:var(--mut);margin-top:24px}
+.confirm{display:none;margin:8px 0;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.confirm.on{display:block}
+.confirm .acts{margin:10px 0 0}
+</style>
+<div class="det" id="det" role="dialog" aria-modal="true" aria-label="Details">
+  <button class="ico x" type="button" id="detX" aria-label="Sluiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18 9 12l6-6"/></svg></button>
+  <div id="detIn"></div>
+</div>
+
+<style>
+/* toevoegen / bewerken */
+.ovl{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.ovl.on{display:flex}
+.sheet{background:var(--bg2);width:100%;max-width:580px;max-height:94vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px max(4vw,16px) calc(22px + var(--sab));animation:up .22s ease-out;border:1px solid var(--line)}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(min-width:640px){.ovl{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{font-size:30px;margin-bottom:12px}
+.note{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px;display:none;gap:10px 12px;align-items:center;flex-wrap:wrap;background:var(--card)}
+.note.on{display:flex}
+.note.dup{background:#2a2108;color:var(--warn)}
+.note span{flex:1 1 200px}
+.res{display:grid;gap:6px;margin:8px 0 4px}
+.res button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;min-height:76px}
+.res .th{width:46px;aspect-ratio:2/3;border-radius:5px;overflow:hidden;position:relative;background:var(--line)}
+.res .th img{width:100%;height:100%;object-fit:cover}
+.res b{display:block;font-size:15px;line-height:1.25}
+.res small{color:var(--mut);font-size:13px}
+.res .msg{color:var(--mut);font-size:14px;padding:6px 2px}
+.pick{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border-radius:12px;padding:8px;margin-bottom:12px}
+.pick .pst{width:72px}
+.pick b{font-size:17px;display:block;line-height:1.25}
+.pick small{color:var(--mut);display:block}
+.pick button{border:0;background:none;color:var(--pop);font-weight:600;padding:6px 0 0;font-size:14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f label{display:block;font-size:14px;font-weight:600}
+.f .full{grid-column:1/-1}
+.f input:not([type=checkbox]),.f textarea{display:block;width:100%;margin-top:4px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;font-weight:400}
+.f textarea{height:72px;padding:10px 12px;resize:vertical}
+.f details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.f summary{min-height:46px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.f details[open]{padding-bottom:12px}
+.f details .f{margin-top:4px}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:46px;font-weight:500!important}
+.chk input{width:22px;height:22px;accent-color:var(--pop)}
+.dupt{font-size:13px;color:var(--warn);display:none}
+.sact{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.sact .btn{flex:1 1 140px}
+
+/* scanner */
+.cam{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
+.cam.on{display:flex}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .frame{position:absolute;left:8%;right:8%;top:50%;height:min(34vw,180px);transform:translateY(-50%);border:3px solid var(--pop);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.cam .frame::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff4b5c;animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-60px)}to{transform:translateY(60px)}}
+.cam .tp,.cam .bt{position:relative;z-index:2;color:#fff;text-align:center;padding:calc(16px + var(--sat)) 20px 12px}
+.cam .tp b{display:block;font-size:18px}
+.cam .bt{margin-top:auto;padding:12px 20px calc(22px + var(--sab));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cam .bt .btn{flex:1 1 130px;max-width:220px}
+</style>
+<div class="ovl" id="ovl" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="sheet">
+    <h2 id="shT">Dvd toevoegen</h2>
+    <div class="note" id="note"></div>
+    <div id="findBox">
+      <input class="sbox" id="fq" type="search" placeholder="Typ de titel om te zoeken…" autocomplete="off" aria-label="Zoek film bij TMDB">
+      <div class="res" id="fres"></div>
+    </div>
+    <div class="pick hidden" id="pick"></div>
+    <form class="f" id="form" autocomplete="off">
+      <details id="manual"><summary id="manSum">Gegevens aanpassen</summary>
+        <div class="f">
+          <label class="full">Titel *<input id="fTitle"></label>
+          <div class="dupt full" id="dupT"></div>
+          <label>Jaar<input id="fYear" inputmode="numeric" maxlength="4"></label>
+          <label>Genres<input id="fGenres" placeholder="bv. Drama, Misdaad"></label>
+          <label class="full">Regisseur<input id="fDir"></label>
+        </div>
+      </details>
+      <label>Plek in de kast<input id="fLoc" placeholder="bv. kast 2"></label>
+      <label>Barcode<input id="fEan" inputmode="numeric"></label>
+      <label class="full chk"><input type="checkbox" id="fUnseen">Nog niet gezien</label>
+      <label class="full">Notitie<textarea id="fNote"></textarea></label>
+      <div class="sact full">
+        <button class="btn pri" type="submit">Opslaan</button>
+        <button class="btn" type="button" id="saveNext">Opslaan + volgende</button>
+        <button class="btn" type="button" id="cancelBtn">Annuleren</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="cam" id="cam" role="dialog" aria-label="Barcode scannen">
+  <video id="vid" playsinline muted autoplay></video>
+  <div class="frame"></div>
+  <div class="tp"><b>Richt op de barcode</b><span id="camMsg">Houd het doosje stil in het kader.</span></div>
+  <div class="bt">
+    <button class="btn" type="button" id="photoBtn">Foto maken</button>
+    <button class="btn" type="button" id="noCode">Zonder barcode</button>
+    <button class="btn glass" type="button" id="camClose">Stoppen</button>
+  </div>
+</div>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="zxing.min.js" defer></script>
+<script>
+{
+const KEY="dvd-collectie-v1",TKEY="dvd-tmdb-key",IMG="https://image.tmdb.org/t/p/";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sPath=p=>typeof p==="string"&&/^\/[\w.-]+$/.test(p)?p:"";
+const img=(p,s)=>sPath(p)?IMG+s+p:"";
+const normEan=s=>{s=String(s||"").replace(/\D/g,"");return s.length===12?"0"+s:s};
+const key=t=>String(t||"").trim().toLowerCase().replace(/^(de|het|een|the|a|an|le|la|les)\s+/,"");
+const coll=new Intl.Collator("nl",{sensitivity:"base",numeric:true});
+const hue=t=>{let h=0;for(const c of String(t||"?"))h=(h*31+c.charCodeAt(0))%360;return h};
+const fmtDate=t=>new Date(t).toLocaleDateString("nl-BE",{day:"numeric",month:"long",year:"numeric"});
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3200)}
+const runtime=m=>m?`${Math.floor(m/60)?Math.floor(m/60)+" u ":""}${m%60?m%60+" min":""}`.trim():"";
+
+/* ---------- opslag ---------- */
+function clean(d){
+  d=d||{};
+  const genres=Array.isArray(d.genres)?d.genres.map(String).filter(Boolean).slice(0,6):(d.genre?[String(d.genre)]:[]);
+  const t=d.tmdb&&+d.tmdb.id?{id:+d.tmdb.id,type:d.tmdb.type==="tv"?"tv":"movie"}:null;
+  return {title:String(d.title||"").trim().slice(0,300),year:String(d.year||"").replace(/\D/g,"").slice(0,4),genres,genre:genres[0]||"",director:String(d.director||"").slice(0,200),
+    loc:String(d.loc||"").slice(0,100),ean:normEan(d.ean),note:String(d.note||"").slice(0,2000),unseen:!!d.unseen,added:+d.added||Date.now(),
+    tmdb:t,poster:sPath(d.poster),backdrop:sPath(d.backdrop),overview:String(d.overview||"").slice(0,3000),runtime:+d.runtime||0,
+    cast:Array.isArray(d.cast)?d.cast.map(String).slice(0,6):[],seasons:+d.seasons||0,miss:!!d.miss};
+}
+let store={items:{},lastBackup:0,changed:0},storageOk=true;
+try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(s&&s.items){store=Object.assign(store,s);for(const id in store.items)store.items[id]=clean(store.items[id])}}}catch(e){storageOk=false}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){toast("Opslaan op dit toestel is mislukt. Maak nu een back-up.")}}
+function save(){store.changed=Date.now();persist()}
+const getKey=()=>{try{return(localStorage.getItem(TKEY)||"").trim()}catch(_){return""}};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const all=()=>Object.entries(store.items).map(([id,d])=>({id,...d}));
+const byTitle=(a,b)=>coll.compare(key(a.title),key(b.title));
+
+/* ---------- TMDB ---------- */
+async function tm(path,params){
+  const k=getKey();if(!k)throw new Error("nokey");
+  const u=new URL("https://api.themoviedb.org/3"+path);
+  for(const[a,b]of Object.entries(params||{}))if(b!=null&&b!=="")u.searchParams.set(a,b);
+  const h={accept:"application/json"};
+  if(k.startsWith("eyJ"))h.Authorization="Bearer "+k;else u.searchParams.set("api_key",k);
+  const r=await fetch(u,{headers:h});
+  if(r.status===401)throw new Error("badkey");
+  if(!r.ok)throw new Error("http"+r.status);
+  return r.json();
+}
+async function tmSearch(q){
+  const d=await tm("/search/multi",{query:q,language:"nl-NL",include_adult:"false"});
+  return (d.results||[]).filter(r=>r.media_type==="movie"||r.media_type==="tv").slice(0,8).map(r=>({id:r.id,type:r.media_type,title:r.title||r.name||"",orig:r.original_title||r.original_name||"",year:(r.release_date||r.first_air_date||"").slice(0,4),poster:sPath(r.poster_path)}));
+}
+async function tmDetails(id,type){
+  const d=await tm(`/${type}/${id}`,{language:"nl-NL",append_to_response:"credits"});
+  let ov=d.overview||"";
+  if(!ov){try{ov=(await tm(`/${type}/${id}`,{language:"en-US"})).overview||""}catch(_){}}
+  const crew=(d.credits&&d.credits.crew)||[];
+  const director=type==="movie"?crew.filter(c=>c.job==="Director").map(c=>c.name).slice(0,2).join(", "):(d.created_by||[]).map(c=>c.name).slice(0,2).join(", ");
+  return {tmdb:{id,type},title:d.title||d.name||"",year:(d.release_date||d.first_air_date||"").slice(0,4),genres:(d.genres||[]).map(g=>g.name),director,overview:ov,
+    runtime:d.runtime||((d.episode_run_time||[])[0])||0,poster:d.poster_path||"",backdrop:d.backdrop_path||"",cast:((d.credits&&d.credits.cast)||[]).slice(0,6).map(c=>c.name),seasons:d.number_of_seasons||0};
+}
+const errTxt=e=>e&&e.message==="badkey"?"Je TMDB-sleutel klopt niet. Controleer hem bij Meer.":e&&e.message==="nokey"?"Koppel eerst TMDB bij Meer.":"TMDB is niet bereikbaar. Ben je online?";
+
+/* ---------- weergave-hulpjes ---------- */
+function poster(d,size){
+  const src=img(d.poster,size||"w342");
+  const ph=`<div class="ph" style="--h:${hue(d.title)}">${esc(d.title)}</div>`;
+  return `<div class="pst">${ph}${src?`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:""}${d.added>Date.now()-3*864e5?'<span class="new">NIEUW</span>':""}${d.unseen?'<span class="uns" title="Nog niet gezien"></span>':""}</div>`;
+}
+const card=d=>`<button type="button" class="pc" data-id="${esc(d.id)}">${poster(d)}<span class="cap">${esc(d.title)}<small>${esc(d.year)}&nbsp;</small></span></button>`;
+const gens=d=>d.genres&&d.genres.length?d.genres:(d.genre?[d.genre]:[]);
+
+/* ---------- navigatie ---------- */
+let view="vHome";
+function show(v){
+  view=v;for(const s of["vHome","vLib","vSearch","vMore"])$(s).classList.toggle("hidden",s!==v);
+  document.querySelectorAll(".tabs [data-v]").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  window.scrollTo(0,0);onScroll();render();
+  if(v==="vSearch")setTimeout(()=>$("q").focus(),60);
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)show(b.dataset.v)});
+$("topSearch").onclick=()=>show("vSearch");
+function onScroll(){$("top").classList.toggle("solid",view!=="vHome"||scrollY>40)}
+addEventListener("scroll",onScroll,{passive:true});
+document.addEventListener("click",e=>{const p=e.target.closest(".pc[data-id]");if(p)openDet(p.dataset.id)});
+
+/* ---------- home ---------- */
+let heroId=null;
+function pickHero(){const c=all().filter(d=>d.backdrop);const pool=c.length?c:all();heroId=pool.length?pool[Math.floor(Math.random()*pool.length)].id:null}
+function renderHome(){
+  const list=all(),n=list.length;
+  if(!n){
+    $("hero").className="hero empty pad";
+    $("hero").innerHTML=`<div class="in"><div class="kick">WELKOM IN JE EIGEN VIDEOTHEEK</div><h1>Je kast is nog leeg</h1><ol><li>Koppel TMDB bij <b>Meer</b> voor hoesjes en filmgegevens.</li><li>Tik op <b>Scan</b> en richt de camera op de barcode van een doosje.</li><li>Typ een stukje van de titel, kies de juiste film en tik op <b>Opslaan + volgende</b>.</li></ol><div class="acts"><button class="btn pri" type="button" data-act="scan">Eerste dvd scannen</button>${getKey()?"":`<button class="btn glass" type="button" data-act="more">TMDB koppelen</button>`}</div></div>`;
+    $("rows").innerHTML="";$("homeHint").innerHTML="";return;
+  }
+  if(!heroId||!store.items[heroId])pickHero();
+  const h={id:heroId,...store.items[heroId]};
+  const bd=img(h.backdrop,innerWidth>800?"w1280":"w780")||img(h.poster,"w780");
+  $("hero").className="hero pad";
+  $("hero").innerHTML=`<div class="bd">${bd?`<img src="${bd}" alt="" onerror="this.remove()">`:`<div class="ph" style="--h:${hue(h.title)}"></div>`}</div><div class="in"><div class="kick">VANAVOND KIJKEN?</div><h1>${esc(h.title)}</h1><div class="meta">${[h.year,gens(h).slice(0,2).join(", "),runtime(h.runtime)].filter(Boolean).map(esc).join(" · ")}</div>${h.overview?`<p>${esc(h.overview)}</p>`:"<p></p>"}<div class="acts"><button class="btn pri" type="button" data-act="det" data-hid="${esc(h.id)}">Meer info</button><button class="btn glass" type="button" data-act="shuffle">Ander voorstel</button></div></div>`;
+  const noPost=list.filter(d=>!d.tmdb&&!d.miss).length;
+  $("homeHint").innerHTML=!getKey()?`<div class="hint"><span>Koppel TMDB om hoesjes en filmgegevens te krijgen.</span><button type="button" data-act="more">Koppelen</button></div>`
+    :noPost?`<div class="hint"><span>${noPost} ${noPost===1?"dvd heeft":"dvd's hebben"} nog geen hoesje.</span><button type="button" data-act="more">Hoesjes ophalen</button></div>`
+    :(n>=10&&store.changed>store.lastBackup&&Date.now()-store.lastBackup>14*864e5)?`<div class="hint"><span>${store.lastBackup?"Je laatste back-up is van "+fmtDate(store.lastBackup)+".":"Je hebt nog geen back-up."} Maak er even een.</span><button type="button" data-act="backup">Back-up maken</button></div>`:"";
+  const rows=[];
+  const recent=[...list].sort((a,b)=>b.added-a.added).slice(0,20);
+  rows.push(["Laatst toegevoegd",recent,"added"]);
+  const uns=list.filter(d=>d.unseen).sort(byTitle);if(uns.length)rows.push(["Nog niet gezien",uns,"unseen"]);
+  const g=new Map();list.forEach(d=>gens(d).forEach(x=>{if(!g.has(x))g.set(x,[]);g.get(x).push(d)}));
+  [...g.entries()].sort((a,b)=>b[1].length-a[1].length||coll.compare(a[0],b[0])).slice(0,14).forEach(([name,ds])=>rows.push([name,ds.sort(byTitle),"g:"+name]));
+  $("rows").innerHTML=rows.map(([t,ds,f])=>`<div class="rowh"><h2>${esc(t)}</h2><button type="button" data-act="all" data-f="${esc(f)}">Alles (${ds.length}) ›</button></div><div class="row">${ds.slice(0,30).map(card).join("")}</div>`).join("")+`<div style="height:20px"></div>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+  if(a==="shuffle"){const old=heroId;for(let i=0;i<6&&heroId===old;i++)pickHero();renderHome()}
+  else if(a==="det")openDet(b.dataset.hid);
+  else if(a==="more")show("vMore");
+  else if(a==="scan")startScan();
+  else if(a==="backup")backup();
+  else if(a==="all"){const f=b.dataset.f;lib.unseen=f==="unseen";lib.genre=f.startsWith("g:")?f.slice(2):"";lib.sort=f==="added"?"added":lib.sort==="added"?"title":lib.sort;$("sort").value=lib.sort;show("vLib")}
+});
+
+/* ---------- bibliotheek ---------- */
+const lib={genre:"",unseen:false,sort:"title"};
+try{const s=localStorage.getItem(KEY+"-sort");if(s){lib.sort=s;$("sort").value=s}}catch(_){}
+function renderLib(){
+  const list=all(),g=new Map();list.forEach(d=>gens(d).forEach(x=>g.set(x,(g.get(x)||0)+1)));
+  if(lib.genre&&!g.has(lib.genre))lib.genre="";
+  const un=list.filter(d=>d.unseen).length;
+  $("chips").innerHTML=[["","Alle",list.length],...[...g.entries()].sort((a,b)=>coll.compare(a[0],b[0])).map(([x,c])=>[x,x,c])].map(([v,l,c])=>`<button type="button" class="chip" data-g="${esc(v)}" aria-pressed="${!lib.unseen&&lib.genre===v}">${esc(l)}<b>${c}</b></button>`).join("")+(un?`<button type="button" class="chip" data-u="1" aria-pressed="${lib.unseen}">Nog niet gezien<b>${un}</b></button>`:"");
+  let ds=list.filter(d=>(!lib.genre||gens(d).includes(lib.genre))&&(!lib.unseen||d.unseen));
+  if(lib.sort==="title")ds.sort(byTitle);else if(lib.sort==="year")ds.sort((a,b)=>(+b.year||0)-(+a.year||0)||byTitle(a,b));else ds.sort((a,b)=>b.added-a.added);
+  $("libCnt").textContent=`${ds.length} ${ds.length===1?"titel":"titels"}`;
+  $("libGrid").innerHTML=ds.length?ds.map(card).join(""):`<div class="empty" style="grid-column:1/-1">Nog niets in deze selectie.</div>`;
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.dataset.u){lib.unseen=!lib.unseen;lib.genre=""}else{lib.genre=b.dataset.g;lib.unseen=false}renderLib()});
+$("sort").addEventListener("change",e=>{lib.sort=e.target.value;try{localStorage.setItem(KEY+"-sort",lib.sort)}catch(_){}renderLib()});
+
+/* ---------- zoeken ---------- */
+function renderSearch(){
+  const q=$("q").value.trim().toLowerCase();
+  if(!q){$("qGrid").innerHTML=`<div class="empty" style="grid-column:1/-1">Zoek in je eigen collectie, bijvoorbeeld om te checken of je een film al hebt.</div>`;return}
+  const ds=all().filter(d=>[d.title,d.director,d.ean,d.loc,d.note,d.year,gens(d).join(" "),(d.cast||[]).join(" ")].some(v=>String(v||"").toLowerCase().includes(q))).sort(byTitle);
+  $("qGrid").innerHTML=ds.length?ds.map(card).join(""):`<div class="empty" style="grid-column:1/-1">“${esc($("q").value)}” staat niet in je collectie.</div>`;
+}
+$("q").addEventListener("input",renderSearch);
+
+/* ---------- meer ---------- */
+function renderMore(){
+  const k=getKey();
+  $("keyState").textContent=k?"Gekoppeld. Nieuwe dvd's krijgen automatisch een hoesje en filmgegevens.":"Nog niet gekoppeld. Met een gratis TMDB-sleutel krijg je hoesjes, achtergronden, genres, regisseur en een korte inhoud.";
+  $("keyState").className=k?"ok":"";
+  $("keyHelp").open=!k;
+  const todo=all().filter(d=>!d.tmdb&&!d.miss).length,miss=all().filter(d=>d.miss).length;
+  $("bulkBox").classList.toggle("hidden",!k||(!todo&&!miss));
+  $("bulkTxt").textContent=todo?`${todo} ${todo===1?"dvd heeft":"dvd's hebben"} nog geen hoesje. De app zoekt ze op titel; controleer daarna of het de juiste film is.`:`${miss} ${miss===1?"dvd werd":"dvd's werden"} niet gevonden. Open ze en kies bij Bewerken zelf de juiste film.`;
+  $("bulkBtn").classList.toggle("hidden",!todo);
+  $("lastBk").textContent=store.lastBackup?`Laatste back-up: ${fmtDate(store.lastBackup)}.`:"";
+}
+$("keySave").onclick=async()=>{
+  const k=$("keyIn").value.trim();if(!k){$("keyIn").focus();return}
+  try{localStorage.setItem(TKEY,k)}catch(_){}
+  $("keyState").textContent="Testen…";$("keyState").className="";
+  try{await tm("/configuration");$("keyIn").value="";toast("TMDB is gekoppeld");renderMore()}
+  catch(e){$("keyState").textContent=e.message==="badkey"?"Deze sleutel werkt niet. Kopieer hem opnieuw en probeer nog eens.":"TMDB is nu niet bereikbaar. De sleutel is bewaard; probeer later opnieuw.";$("keyState").className="bad";if(e.message==="badkey")try{localStorage.removeItem(TKEY)}catch(_){}}
+};
+$("keyDel").onclick=()=>{try{localStorage.removeItem(TKEY)}catch(_){}renderMore();toast("Sleutel gewist")};
+let bulkBusy=false;
+$("bulkBtn").onclick=async()=>{
+  if(bulkBusy)return;bulkBusy=true;$("bulkBtn").disabled=true;
+  const todo=all().filter(d=>!d.tmdb&&!d.miss);let ok=0,miss=0,i=0;
+  try{
+    for(const d of todo){
+      i++;$("bulkTxt").textContent=`Bezig: ${i} van ${todo.length} — “${d.title}”`;
+      const res=await tmSearch(d.title);
+      const kt=key(d.title);
+      const best=res.find(r=>d.year&&r.year===d.year&&(key(r.title)===kt||key(r.orig)===kt))||res.find(r=>d.year&&r.year===d.year)||res.find(r=>key(r.title)===kt||key(r.orig)===kt)||res[0];
+      const cur=store.items[d.id];if(!cur)continue;
+      if(!best){cur.miss=true;miss++;continue}
+      const det=await tmDetails(best.id,best.type);
+      store.items[d.id]=clean({...cur,...det,title:cur.title,year:cur.year||det.year,director:cur.director||det.director,genres:det.genres.length?det.genres:cur.genres,miss:false});
+      ok++;await sleep(120);
+    }
+    toast(`${ok} hoesjes opgehaald${miss?`, ${miss} niet gevonden`:""}`);
+  }catch(e){toast(errTxt(e))}
+  save();bulkBusy=false;$("bulkBtn").disabled=false;render();
+};
+
+/* ---------- detailpagina ---------- */
+let detId=null;
+function openDet(id){
+  const d=store.items[id];if(!d)return;detId=id;
+  const bd=img(d.backdrop,innerWidth>800?"w1280":"w780");
+  const kind=d.tmdb&&d.tmdb.type==="tv"?(d.seasons?`Serie · ${d.seasons} ${d.seasons===1?"seizoen":"seizoenen"}`:"Serie"):"";
+  const isTv=d.tmdb&&d.tmdb.type==="tv";
+  const rows=[[isTv?"Bedenker":"Regisseur",d.director],["Met",(d.cast||[]).join(", ")],["Plek in de kast",d.loc],["Barcode",d.ean],["Notitie",d.note]].filter(r=>r[1]);
+  $("detIn").innerHTML=`<div class="bdw">${bd?`<img src="${bd}" alt="" onerror="this.remove()">`:""}</div>
+  <div class="body pad"><div class="head">${poster({...d,added:0,unseen:false},"w342")}<div><h1>${esc(d.title)}</h1><div class="meta">${[d.year,kind,d.runtime?runtime(d.runtime)+(isTv?" per aflevering":""):"",gens(d).join(", ")].filter(Boolean).map(esc).join(" · ")}</div></div></div>
+  <div class="acts"><button class="btn ${d.unseen?"pri":""}" type="button" id="dSeen">${d.unseen?"Markeer als gezien":"✓ Gezien"}</button><button class="btn" type="button" id="dEdit">Bewerken</button><button class="btn del" type="button" id="dDel">Verwijderen</button></div>
+  <div class="confirm" id="dConf">Deze dvd echt uit je collectie halen?<div class="acts"><button class="btn del" type="button" id="dYes">Ja, verwijderen</button><button class="btn" type="button" id="dNo">Nee</button></div></div>
+  ${d.overview?`<p class="ov">${esc(d.overview)}</p>`:""}
+  ${rows.length?`<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`:""}
+  ${d.tmdb?`<div class="attr">Gegevens en afbeeldingen: The Movie Database (TMDB)</div>`:""}</div>`;
+  $("det").classList.add("on");$("det").scrollTop=0;document.body.style.overflow="hidden";
+  $("dSeen").onclick=()=>{store.items[id].unseen=!store.items[id].unseen;save();openDet(id);render()};
+  $("dEdit").onclick=()=>openSheet(id);
+  $("dDel").onclick=()=>$("dConf").classList.add("on");
+  $("dNo").onclick=()=>$("dConf").classList.remove("on");
+  $("dYes").onclick=()=>{delete store.items[id];save();closeDet();render();toast("Verwijderd")};
+}
+function closeDet(){$("det").classList.remove("on");detId=null;if(!$("ovl").classList.contains("on"))document.body.style.overflow=""}
+$("detX").onclick=closeDet;
+
+/* ---------- toevoegen / bewerken ---------- */
+let editId=null,draft=null,lastLoc="",sTimer=0,sSeq=0;
+function openSheet(id,pre){
+  editId=id||null;
+  const d=id?store.items[id]:clean({...(pre||{}),title:""});
+  draft=d.tmdb?{tmdb:d.tmdb,poster:d.poster,backdrop:d.backdrop,overview:d.overview,runtime:d.runtime,cast:d.cast,seasons:d.seasons}:null;
+  $("shT").textContent=id?"Bewerken":"Dvd toevoegen";
+  $("fTitle").value=d.title||"";$("fYear").value=d.year||"";$("fGenres").value=gens(d).join(", ");$("fDir").value=d.director||"";
+  $("fLoc").value=d.loc||"";$("fEan").value=d.ean||"";$("fNote").value=d.note||"";$("fUnseen").checked=!!d.unseen;
+  $("saveNext").classList.toggle("hidden",!!id);
+  $("fq").value="";$("fres").innerHTML="";setNote("");
+  showPick();checkDup();
+  $("ovl").classList.add("on");document.body.style.overflow="hidden";
+}
+function showPick(){
+  const k=!!getKey();
+  if(draft){
+    $("pick").classList.remove("hidden");$("findBox").classList.add("hidden");
+    $("pick").innerHTML=`${poster({title:$("fTitle").value,poster:draft.poster},"w185")}<div><b>${esc($("fTitle").value)}</b><small>${esc([$("fYear").value,$("fDir").value].filter(Boolean).join(" · "))}</small><button type="button" id="rePick">Andere film kiezen</button></div>`;
+    $("rePick").onclick=()=>{draft=null;showPick();$("fq").value=$("fTitle").value;doSearch();$("fq").focus()};
+    $("manual").open=false;$("manSum").textContent="Gegevens aanpassen";
+  }else{
+    $("pick").classList.add("hidden");
+    $("findBox").classList.toggle("hidden",!k);
+    $("manual").open=!k;$("manSum").textContent=k?"Niet gevonden? Vul zelf in":"Gegevens";
+    if(!k&&!editId)setNote(`<span>Tip: koppel TMDB bij <b>Meer</b>, dan zoek je de film op en komt het hoesje er vanzelf bij.</span>`);
+  }
+}
+function setNote(html,cls){const n=$("note");n.className="note"+(html?" on":"")+(cls?" "+cls:"");n.innerHTML=html||""}
+function closeSheet(){$("ovl").classList.remove("on");editId=null;draft=null;if(!$("det").classList.contains("on"))document.body.style.overflow=""}
+function findBy(fn){for(const id in store.items)if(id!==editId&&fn(store.items[id]))return id;return null}
+function checkDup(){
+  const k=key($("fTitle").value),e=normEan($("fEan").value);
+  const id=(k&&findBy(d=>key(d.title)===k))||(e&&findBy(d=>normEan(d.ean)===e));
+  const el=$("dupT");if(id){el.style.display="block";el.textContent=`Let op: “${store.items[id].title}” staat al in je collectie.`}else el.style.display="none";
+}
+$("fTitle").addEventListener("input",checkDup);$("fEan").addEventListener("input",checkDup);
+$("fq").addEventListener("input",()=>{clearTimeout(sTimer);sTimer=setTimeout(doSearch,350)});
+async function doSearch(){
+  const q=$("fq").value.trim();const my=++sSeq;
+  if(q.length<2){$("fres").innerHTML="";return}
+  $("fres").innerHTML=`<div class="msg">Zoeken…</div>`;
+  try{
+    const r=await tmSearch(q);if(my!==sSeq)return;
+    $("fres").innerHTML=r.length?r.map((x,i)=>`<button type="button" data-i="${i}"><span class="th">${x.poster?`<img src="${img(x.poster,"w92")}" alt="" loading="lazy">`:""}</span><span><b>${esc(x.title)}</b><small>${esc([x.year,x.type==="tv"?"Serie":"Film",x.orig&&x.orig!==x.title?x.orig:""].filter(Boolean).join(" · "))}</small></span></button>`).join(""):`<div class="msg">Niets gevonden. Probeer een andere schrijfwijze, of vul hieronder zelf in.</div>`;
+    $("fres").onclick=async e=>{const b=e.target.closest("button[data-i]");if(!b)return;const x=r[+b.dataset.i];await choose(x)};
+  }catch(e){if(my===sSeq)$("fres").innerHTML=`<div class="msg">${esc(errTxt(e))}</div>`}
+}
+async function choose(x){
+  const dupId=findBy(d=>d.tmdb&&d.tmdb.id===x.id&&d.tmdb.type===x.type);
+  $("fres").innerHTML=`<div class="msg">Gegevens ophalen…</div>`;
+  try{
+    const det=await tmDetails(x.id,x.type);
+    draft={tmdb:det.tmdb,poster:det.poster,backdrop:det.backdrop,overview:det.overview,runtime:det.runtime,cast:det.cast,seasons:det.seasons};
+    $("fTitle").value=det.title;$("fYear").value=det.year;$("fGenres").value=det.genres.join(", ");$("fDir").value=det.director;
+    $("fres").innerHTML="";showPick();checkDup();
+    if(dupId){const d=store.items[dupId];setNote(`<span><b>Deze heb je al!</b> “${esc(d.title)}”${d.loc?` — ${esc(d.loc)}`:""}. Je kunt hem toch toevoegen, bv. als tweede editie.</span>`,"dup")}else setNote("");
+  }catch(e){$("fres").innerHTML=`<div class="msg">${esc(errTxt(e))}</div>`}
+}
+function commit(){
+  const title=$("fTitle").value.trim();
+  if(!title){$("manual").open=true;if(getKey()&&!draft){$("fq").focus();toast("Zoek de film of vul de titel in")}else $("fTitle").focus();return false}
+  const old=editId?store.items[editId]:null;
+  const base={...(old||{}),tmdb:null,poster:"",backdrop:"",overview:"",runtime:0,cast:[],seasons:0,...(draft||{})};
+  const d=clean({...base,title,year:$("fYear").value,genres:$("fGenres").value.split(",").map(s=>s.trim()).filter(Boolean),director:$("fDir").value.trim(),loc:$("fLoc").value.trim(),ean:$("fEan").value,note:$("fNote").value.trim(),unseen:$("fUnseen").checked,added:old?old.added:Date.now(),miss:false});
+  const id=editId||newId();store.items[id]=d;save();
+  if(!old)lastLoc=d.loc;
+  const wasDet=detId===id;closeSheet();render();if(wasDet)openDet(id);
+  return true;
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();if(commit())toast("Opgeslagen")});
+$("saveNext").onclick=()=>{if(commit()){toast("Opgeslagen");startScan()}};
+$("cancelBtn").onclick=closeSheet;
+$("ovl").addEventListener("click",e=>{if(e.target===$("ovl"))closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("cam").classList.contains("on"))stopScan();else if($("ovl").classList.contains("on"))closeSheet();else if($("det").classList.contains("on"))closeDet()});
+
+/* ---------- scannen ---------- */
+let stream=null,scanning=false,timer=0,tick=0;
+function hints(){const Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E]);h.set(Z.DecodeHintType.TRY_HARDER,true);return h}
+function decodeCanvas(c,rd){const Z=window.ZXing;try{const r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))));return r?r.getText():""}catch(_){return""}}
+async function startScan(){
+  if(!window.ZXing){toast("De scanner is nog niet geladen. Probeer het zo opnieuw.");return}
+  $("cam").classList.add("on");$("camMsg").textContent="Houd het doosje stil in het kader.";scanning=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("camMsg").textContent="Live scannen werkt hier niet. Tik op Foto maken.";return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
+    if(!scanning){stream.getTracks().forEach(t=>t.stop());return}
+    const v=$("vid");v.srcObject=stream;await v.play().catch(()=>{});
+    const rd=new ZXing.MultiFormatReader();rd.setHints(hints());
+    const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
+    const loop=()=>{
+      if(!scanning)return;
+      const W=v.videoWidth,H=v.videoHeight;
+      if(W&&H){tick++;const full=tick%3===0;const sw=full?W:W*.9,sh=full?H:H*.45,sx=(W-sw)/2,sy=(H-sh)/2;const sc=Math.min(1,1000/sw);c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);const code=decodeCanvas(c,rd);if(code){gotCode(code);return}}
+      timer=setTimeout(loop,180);
+    };
+    loop();
+  }catch(e){$("camMsg").textContent=e&&e.name==="NotAllowedError"?"Geen toegang tot de camera. Sta het toe in Instellingen, of tik op Foto maken.":"De camera kon niet starten. Tik op Foto maken."}
+}
+function stopScan(){scanning=false;clearTimeout(timer);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("vid").srcObject=null;$("cam").classList.remove("on")}
+$("tabScan").onclick=startScan;$("camClose").onclick=stopScan;
+$("noCode").onclick=()=>{stopScan();openSheet(null,{loc:lastLoc});focusFind()};
+function focusFind(){setTimeout(()=>{(getKey()?$("fq"):$("fTitle")).focus()},60)}
+function gotCode(raw){
+  const ean=normEan(raw);if(!ean)return;stopScan();
+  const dup=findBy(d=>normEan(d.ean)===ean);
+  openSheet(null,{ean,loc:lastLoc});
+  if(dup){const d=store.items[dup];setNote(`<span><b>Deze heb je al!</b><br>“${esc(d.title)}”${d.loc?` — ${esc(d.loc)}`:""}</span><button type="button" class="btn" id="seeIt">Bekijken</button><button type="button" class="btn" id="nextIt">Volgende scannen</button>`,"dup");$("seeIt").onclick=()=>{closeSheet();openDet(dup)};$("nextIt").onclick=()=>{closeSheet();startScan()};return}
+  setNote(`<span>Barcode <b>${esc(ean)}</b> gelezen. ${getKey()?"Typ nu een stukje van de titel.":"Vul de titel in."}</span>`);
+  focusFind();
+}
+$("photoBtn").onclick=()=>{stopScan();$("photo").value="";$("photo").click()};
+$("photo").addEventListener("change",async()=>{
+  const f=$("photo").files[0];if(!f)return;toast("Barcode zoeken…");
+  let code="";try{code=await decodePhoto(f)}catch(_){}
+  if(code)gotCode(code);else{openSheet(null,{loc:lastLoc});setNote(`<span>Geen barcode gevonden op de foto. Zoek de film op titel of vul zelf in.</span>`);focusFind()}
+});
+async function decodePhoto(file){
+  const bmp=await createImageBitmap(file);const rd=new ZXing.MultiFormatReader();rd.setHints(hints());
+  for(const max of[1600,1000,2400])for(const rot of[false,true]){
+    const sc=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*sc),h=Math.round(bmp.height*sc);
+    const c=document.createElement("canvas");c.width=rot?h:w;c.height=rot?w:h;const x=c.getContext("2d");if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(bmp,0,0,w,h);
+    const code=decodeCanvas(c,rd);if(code)return code;
+  }
+  return"";
+}
+
+/* ---------- back-up ---------- */
+async function backup(){
+  const n=Object.keys(store.items).length;if(!n){toast("Er is nog niets om te bewaren.");return}
+  const t=new Date(),stamp=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`,name=`dvd-backup-${stamp}.json`;
+  const blob=new Blob([JSON.stringify({app:"mijn-dvds",version:2,exported:Date.now(),items:store.items})],{type:"application/json"});
+  const file=new File([blob],name,{type:"application/json"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:"Back-up dvd-collectie"});
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    store.lastBackup=Date.now();persist();render();toast(`Back-up van ${n} dvd's gemaakt`);
+  }catch(e){if(e&&e.name!=="AbortError")toast("De back-up is niet gelukt.")}
+}
+$("bkBtn").onclick=backup;
+$("rsBtn").onclick=()=>{$("rsFile").value="";$("rsFile").click()};
+$("rsFile").addEventListener("change",async()=>{
+  const f=$("rsFile").files[0];if(!f)return;
+  try{
+    const data=JSON.parse(await f.text()),its=data&&data.items;if(!its||typeof its!=="object")throw 0;
+    let a=0,u=0;for(const[id,d]of Object.entries(its)){const c=clean(d);if(!c.title)continue;if(store.items[id])u++;else a++;store.items[id]=c}
+    save();render();toast(`Teruggezet: ${a} nieuw, ${u} bijgewerkt`);
+  }catch(e){toast("Dit bestand is geen geldige back-up van deze app.")}
+});
+$("xlBtn").onclick=async()=>{
+  const rows=[["Titel","Jaar","Genres","Regisseur","Plek","Nog niet gezien","Barcode","Notitie"]];
+  all().sort(byTitle).forEach(d=>rows.push([d.title,d.year,gens(d).join(", "),d.director,d.loc,d.unseen?"ja":"",d.ean?"'"+d.ean:"",d.note]));
+  const tsv=rows.map(r=>r.map(v=>String(v??"").replace(/[\t\n\r]+/g," ")).join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(tsv);toast("Gekopieerd — plak het in Excel of Numbers")}catch(e){toast("Kopiëren is niet gelukt")}
+};
+
+/* ---------- start ---------- */
+function render(){if(view==="vHome")renderHome();else if(view==="vLib")renderLib();else if(view==="vSearch")renderSearch();else renderMore()}
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+let hintSeen=false;try{hintSeen=localStorage.getItem(KEY+"-hint")==="1"}catch(_){}
+if(ios&&!standalone&&!hintSeen){toast("Tip: zet de app op je beginscherm via de deelknop.");try{localStorage.setItem(KEY+"-hint","1")}catch(_){}}
+if(!storageOk)toast("Opslaan op dit toestel lukt niet (privémodus?).");
+render();onScroll();
+}
+</script>
+</body>
+</html>
